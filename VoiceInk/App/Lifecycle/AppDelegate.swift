@@ -1,6 +1,9 @@
 import Cocoa
 import SwiftUI
 import UniformTypeIdentifiers
+#if LOCAL_BUILD
+import SwiftData
+#endif
 
 class AppDelegate: NSObject, NSApplicationDelegate {
     weak var menuBarManager: MenuBarManager?
@@ -32,6 +35,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var pendingOpenFileURL: URL?
 
     func application(_ application: NSApplication, open urls: [URL]) {
+        #if LOCAL_BUILD
+        // Fork tuning: voiceink://dictionary/... lets an agent export or import the Dictionary without the file panel.
+        if let url = urls.first(where: { $0.scheme == "voiceink" && $0.host == "dictionary" }) {
+            handleDictionaryURL(url)
+            return
+        }
+        #endif
         guard let url = urls.first(where: { SupportedMedia.isSupported(url: $0) }) else {
             return
         }
@@ -58,4 +68,70 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
     }
+
+    #if LOCAL_BUILD
+    // Fork tuning: headless Dictionary export and import.
+    //   voiceink://dictionary/export?path=/abs/file.json
+    //   voiceink://dictionary/import?mode=merge|replace&path=/abs/file.json
+    // Uses the same encode, decode and apply code as the Dictionary panel, and writes
+    // the outcome to <path>.result.json. Export overwrites only an existing Dictionary file.
+    var modelContainer: ModelContainer?
+
+    private func handleDictionaryURL(_ url: URL) {
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        let path = items.first { $0.name == "path" }?.value ?? ""
+        let modeName = items.first { $0.name == "mode" }?.value ?? "merge"
+        let action = url.path
+        guard path.hasPrefix("/") else { return }
+        let fileURL = URL(fileURLWithPath: path).standardizedFileURL
+        let resultURL = URL(fileURLWithPath: fileURL.path + ".result.json")
+
+        Task { @MainActor in
+            var result: [String: Any] = ["action": action, "path": fileURL.path]
+            do {
+                guard let context = self.modelContainer?.mainContext else {
+                    throw Self.dictionaryURLError("The Dictionary is not loaded yet.")
+                }
+                switch action {
+                case "/export":
+                    if FileManager.default.fileExists(atPath: fileURL.path) {
+                        _ = try DictionaryImportExportService.decodeArchiveData(Data(contentsOf: fileURL))
+                    }
+                    let archive = try DictionaryImportExportService.makeArchive(modelContext: context)
+                    try DictionaryImportExportService.encodeArchive(archive).write(to: fileURL, options: .atomic)
+                    result["vocabulary"] = archive.vocabulary.count
+                    result["replacements"] = archive.replacements.count
+                case "/import":
+                    guard let mode = DictionaryImportMode(rawValue: modeName) else {
+                        throw Self.dictionaryURLError("mode must be merge or replace.")
+                    }
+                    result["mode"] = mode.rawValue
+                    let payload = try DictionaryImportExportService.decodeArchiveData(Data(contentsOf: fileURL))
+                    let imported = try await DictionaryImportExportService.apply(
+                        archive: payload.archive, mode: mode, modelContext: context)
+                    let summary = imported.summary
+                    result["vocabularyImported"] = summary.vocabularyToImport
+                    result["replacementRulesImported"] = summary.replacementRulesToImport
+                    result["replacementSourcesImported"] = summary.replacementSourcesToImport
+                    result["vocabularyRemoved"] = summary.vocabularyToRemove
+                    result["replacementsRemoved"] = summary.replacementsToRemove
+                    result["skipped"] = summary.skippedEntryCount
+                default:
+                    throw Self.dictionaryURLError("Use voiceink://dictionary/export or /import.")
+                }
+                result["ok"] = true
+            } catch {
+                result["ok"] = false
+                result["error"] = error.localizedDescription
+            }
+            if let data = try? JSONSerialization.data(withJSONObject: result, options: [.prettyPrinted, .sortedKeys]) {
+                try? data.write(to: resultURL, options: .atomic)
+            }
+        }
+    }
+
+    private static func dictionaryURLError(_ message: String) -> Error {
+        NSError(domain: "VoiceInk.DictionaryURL", code: 1, userInfo: [NSLocalizedDescriptionKey: message])
+    }
+    #endif
 }

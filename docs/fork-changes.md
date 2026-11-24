@@ -30,6 +30,7 @@ Last synced: upstream v2.27 (`b5d1be9a`, "Release version 2.27").
 | `VoiceInk/Core/Enhancement/AIPrompts.swift` | replaces the cleanup system instructions with a lean version, about half the length; each line was kept or cut by measurement. It includes the list markers (`"1."`, `"- "`) and the “exclamation mark” cue, where a cue replaces the punctuation next to it. It drops `CONTEXT_RULES` (except the Dictionary line) and `OUTPUT_REQUIREMENTS` | about 405 fewer tokens per request. On 111 held-out dictations (3 runs, qwen-3.8-27b): Cleanup 96.5% before and after, Email 100%, Lowercase 91.9% → 89.2%, within its 6-point run spread. `docs/evals/2026-11-lean-template.md` |
 | `VoiceInk/Features/Recording/Views/NotchRecorderView.swift` | notch pill springs: expand `response` 0.42 → 0.25, collapse 0.45 → 0.28; content fade-in delay 0.09 → 0.03 s | the notch opens and closes about 40% faster |
 | `VoiceInk/App/Updates/UpdaterViewModel.swift` | under `#if LOCAL_BUILD`, automatic update checks stay off; manual checks still work | fork builds update by rebuilding, and upstream's feed offers the paid app |
+| `VoiceInk/App/Lifecycle/AppDelegate.swift`, `VoiceInk/App/VoiceInk.swift`, `VoiceInk/Info.plist` | registers the `voiceink://` URL scheme; under `#if LOCAL_BUILD`, `voiceink://dictionary/export?path=…` and `voiceink://dictionary/import?mode=merge\|replace&path=…` run the Dictionary panel's own export and import code on the running app's store and write the outcome to `<path>.result.json`. Export overwrites only a file that is already a Dictionary file | lets `maela-ios/scripts/dictionary-sync` keep Maela and VoiceInk in step with no file panel and without touching `dictionary.store` directly |
 
 Fork edits are marked `// Fork tuning:` or gated by `#if LOCAL_BUILD`. Add no fork-only Swift files.
 
@@ -65,7 +66,7 @@ Verify:
 
 ```bash
 rg -n "baseConfigurationReference|CODE_SIGN_ENTITLEMENTS|DEVELOPMENT_TEAM|ENABLE_APP_SANDBOX|PRODUCT_BUNDLE_IDENTIFIER|PRODUCT_NAME|CFBundleDisplayName|SWIFT_ACTIVE_COMPILATION_CONDITIONS" VoiceInk.xcodeproj/project.pbxproj
-git diff <merged upstream ref> --stat -- '*.swift'   # expect: AIPrompts, UpdaterViewModel, NotchRecorderView, CursorPaster, FluidAudioModelManager, TranscriptionModelRegistry, OnboardingCoordinator, TranscriptionModelDownloadCard, OnboardingTranscriptionSetupCard
+git diff <merged upstream ref> --stat -- '*.swift'   # expect: AIPrompts, UpdaterViewModel, AppDelegate, VoiceInk, NotchRecorderView, CursorPaster, FluidAudioModelManager, TranscriptionModelRegistry, OnboardingCoordinator, TranscriptionModelDownloadCard, OnboardingTranscriptionSetupCard
 git diff --check
 ./scripts/deploy-local.sh --build --open
 ```

@@ -178,6 +178,9 @@ struct VoiceInkApp: App {
         _prewarmService = StateObject(wrappedValue: prewarmService)
 
         appDelegate.menuBarManager = menuBarManager
+        #if LOCAL_BUILD
+        appDelegate.modelContainer = resolvedContainer // Fork tuning: headless Dictionary URLs
+        #endif
 
         // Ensure no lingering recording state from previous runs
         Task {
