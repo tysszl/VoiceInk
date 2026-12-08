@@ -15,6 +15,9 @@ struct ModeConfigDraft {
     var selectedLanguage: String?
     var zoomTextPolishingEnabled: Bool
     var isTextFormattingEnabled: Bool
+    // Fork tuning: formatting without AI.
+    var isLowercaseEnabled: Bool
+    var dropTrailingPeriod: Bool
     var selectedAIProvider: String?
     var selectedAIModel: String?
     var outputMode: ModeOutputMode
@@ -44,6 +47,9 @@ struct ModeConfigDraft {
             selectedLanguage = inheritedConfig?.selectedLanguage
             zoomTextPolishingEnabled = false
             isTextFormattingEnabled = true
+            // Fork tuning: formatting without AI.
+            isLowercaseEnabled = false
+            dropTrailingPeriod = false
             selectedAIProvider = inheritedConfig?.selectedAIProvider
             selectedAIModel = inheritedConfig?.selectedAIModel
             outputMode = .paste
@@ -69,6 +75,9 @@ struct ModeConfigDraft {
             selectedLanguage = latestConfig.selectedLanguage
             zoomTextPolishingEnabled = latestConfig.zoomTextPolishingEnabled
             isTextFormattingEnabled = latestConfig.isTextFormattingEnabled
+            // Fork tuning: formatting without AI.
+            isLowercaseEnabled = latestConfig.isLowercaseEnabled
+            dropTrailingPeriod = latestConfig.dropTrailingPeriod
             selectedAIProvider = latestConfig.selectedAIProvider
             selectedAIModel = latestConfig.selectedAIModel
             outputMode = latestConfig.outputMode
@@ -178,6 +187,9 @@ struct ModeConfigDraft {
                 selectedLanguage: selectedLanguage,
                 zoomTextPolishingEnabled: zoomTextPolishingEnabled,
                 isTextFormattingEnabled: isTextFormattingEnabled,
+                // Fork tuning: formatting without AI.
+                isLowercaseEnabled: isLowercaseEnabled,
+                dropTrailingPeriod: dropTrailingPeriod,
                 selectedAIProvider: selectedAIProvider,
                 selectedAIModel: selectedAIModel,
                 outputMode: outputMode,
@@ -201,6 +213,9 @@ struct ModeConfigDraft {
             updatedConfig.selectedLanguage = selectedLanguage
             updatedConfig.zoomTextPolishingEnabled = zoomTextPolishingEnabled
             updatedConfig.isTextFormattingEnabled = isTextFormattingEnabled
+            // Fork tuning: formatting without AI.
+            updatedConfig.isLowercaseEnabled = isLowercaseEnabled
+            updatedConfig.dropTrailingPeriod = dropTrailingPeriod
             updatedConfig.selectedAIProvider = selectedAIProvider
             updatedConfig.selectedAIModel = selectedAIModel
             updatedConfig.outputMode = outputMode

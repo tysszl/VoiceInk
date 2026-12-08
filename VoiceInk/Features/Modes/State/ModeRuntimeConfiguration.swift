@@ -25,6 +25,9 @@ struct TranscriptionRuntimeConfiguration {
 struct TranscriptionFormattingConfiguration {
     let mode: ModeConfig?
     let isTextFormattingEnabled: Bool
+    // Fork tuning: formatting without AI.
+    let isLowercaseEnabled: Bool
+    let dropTrailingPeriod: Bool
 }
 
 struct EnhancementRuntimeConfiguration {
@@ -139,7 +142,10 @@ enum ModeRuntimeResolver {
         return TranscriptionFormattingConfiguration(
             mode: mode,
             isTextFormattingEnabled: mode?.isTextFormattingEnabled
-                ?? UserDefaults.standard.bool(forKey: "IsTextFormattingEnabled")
+                ?? UserDefaults.standard.bool(forKey: "IsTextFormattingEnabled"),
+            // Fork tuning: formatting without AI.
+            isLowercaseEnabled: mode?.isLowercaseEnabled ?? false,
+            dropTrailingPeriod: mode?.dropTrailingPeriod ?? false
         )
     }
 

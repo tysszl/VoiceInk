@@ -30,14 +30,16 @@ Last synced: upstream v2.30 (`baf4556c`, "Add 2.30 release notes and appcast").
 | `VoiceInk/Infrastructure/Persistence/AppDirectories.swift` | Debug builds with `LOCAL_BUILD` keep their data in `com.prakashjoshipax.VoiceInk` | upstream moves Debug data to `com.prakashjoshipax.VoiceInk.dev`; the fork's installed app is a Debug build, so it would open with an empty history and Dictionary |
 | `VoiceInk/App/Updates/UpdaterViewModel.swift` | under `#if LOCAL_BUILD`, automatic update checks stay off; manual checks still work | fork builds update by rebuilding, and upstream's feed offers the paid app |
 | `VoiceInk/App/Lifecycle/AppDelegate.swift`, `VoiceInk/App/VoiceInk.swift`, `VoiceInk/Info.plist` | registers the `voiceink://` URL scheme; under `#if LOCAL_BUILD`, `voiceink://dictionary/export?path=…` and `voiceink://dictionary/import?mode=merge\|replace&path=…` run the Dictionary panel's own export and import code on the running app's store and write the outcome to `<path>.result.json`. Export overwrites only a file that is already a Dictionary file | lets `maela-ios/scripts/dictionary-sync` keep Maela and VoiceInk in step with no file panel and without touching `dictionary.store` directly |
+| `VoiceInk/Features/Modes/State/ModeConfig.swift`, `.../State/ModeConfigDraft.swift`, `.../State/ModeRuntimeConfiguration.swift`, `.../Views/ModeConfigFormView.swift`, `VoiceInk/Features/Recording/Workflows/TranscriptionPipeline.swift` | two per-Mode switches under Transcription Formatting, Lowercase and Drop trailing period, both off by default. They run on the final text after AI cleanup, so prompts still get normally cased text. When AI is off, skipped, or failed, the pipeline also turns spoken "exclamation mark", "question mark", "new line" and "new paragraph" into punctuation, in every Mode. History stores the text that was delivered. Assistant follow-ups are untouched | casual formatting that is instant, works offline, and does not depend on a prompt |
 
-Fork edits are marked `// Fork tuning:` or gated by `#if LOCAL_BUILD`. Add no fork-only Swift files.
+Fork edits are marked `// Fork tuning:` or gated by `#if LOCAL_BUILD`. Add no fork-only Swift files to the app target; `Packages/OfflineFormatting/` is the one fork-only package.
 
 ## Fork-only files
 
 - `AGENTS.md`, `docs/fork-changes.md`; `README.md` adds a personal-fork note
 - `docs/recommended-setup.md`: the models, providers and cleanup prompt the fork recommends, linked from the README note
 - `Fork.xcconfig`, `Fork.local.xcconfig.example`
+- `Packages/OfflineFormatting/`: Foundation-only Swift package behind the Lowercase and Drop trailing period switches and spoken punctuation, linked to the app target as a local package. The lowercasing and period rules are ported from Maela; keep tests and comments to generic examples
 - `scripts/deploy-local.sh`: Debug build, install to `/Applications`, open
 - `scripts/build-signed.sh`, `scripts/local.env.example`, `scripts/dmg-assets/`: Developer ID-signed, notarized, universal DMG
 - `evals/cleanup-prompt/`, `docs/evals/`: the cleanup prompt eval and its reports
@@ -57,6 +59,7 @@ Merge the commit on `upstream/main` that finishes the release ("Release version 
 Expect conflicts in `project.pbxproj` in the app target's Debug and Release build settings. When they tangle, start from upstream's file and re-apply the fork's Debug and Release blocks and the `Fork.xcconfig` reference.
 
 - Keep ours: the base configuration reference to `Fork.xcconfig`; no `PRODUCT_BUNDLE_IDENTIFIER` or `DEVELOPMENT_TEAM` lines in the app target; `LOCAL_BUILD`; `VoiceInk.local.entitlements`; `ENABLE_APP_SANDBOX = NO`; in Debug, `PRODUCT_NAME = "$(TARGET_NAME)"` and `INFOPLIST_KEY_CFBundleDisplayName = VoiceInk` (the display-name line merges without a conflict, so check it).
+- Keep ours: the `OfflineFormatting` entries (local package reference, product dependency, Frameworks build file).
 - Take theirs: `MARKETING_VERSION`, `CURRENT_PROJECT_VERSION`, everything else.
 - Check new `#if DEBUG` code: the installed fork app is a Debug build, so upstream's dev-only behavior reaches it.
 - When upstream moves source folders, Git carries the Swift edits across; update the paths in this file.
@@ -65,8 +68,9 @@ Verify:
 
 ```bash
 rg -n "baseConfigurationReference|CODE_SIGN_ENTITLEMENTS|DEVELOPMENT_TEAM|ENABLE_APP_SANDBOX|PRODUCT_BUNDLE_IDENTIFIER|PRODUCT_NAME|CFBundleDisplayName|SWIFT_ACTIVE_COMPILATION_CONDITIONS" VoiceInk.xcodeproj/project.pbxproj
-git diff <merged upstream ref> --stat -- '*.swift'   # expect: AppDirectories, UpdaterViewModel, AppDelegate, VoiceInk, NotchRecorderView, CursorPaster, FluidAudioModelManager, TranscriptionModelRegistry, OnboardingCoordinator, TranscriptionModelDownloadCard, OnboardingTranscriptionSetupCard, and the fork-only make-dmg-background
+git diff <merged upstream ref> --stat -- '*.swift'   # expect: AppDirectories, UpdaterViewModel, AppDelegate, VoiceInk, NotchRecorderView, CursorPaster, FluidAudioModelManager, TranscriptionModelRegistry, OnboardingCoordinator, TranscriptionModelDownloadCard, OnboardingTranscriptionSetupCard, ModeConfig, ModeConfigDraft, ModeRuntimeConfiguration, ModeConfigFormView, TranscriptionPipeline, and the fork-only make-dmg-background and Packages/OfflineFormatting
 git diff --check
+(cd Packages/OfflineFormatting && swift test)
 ./scripts/deploy-local.sh --build --open
 ```
 

@@ -225,6 +225,21 @@ struct ModeConfigFormView: View {
                         InfoTip("Apply intelligent text formatting to break large block of text into paragraphs.")
                     }
                 }
+
+                // Fork tuning: formatting without AI.
+                Toggle(isOn: $draft.isLowercaseEnabled) {
+                    HStack(spacing: 4) {
+                        Text("Lowercase")
+                        InfoTip("Write everything in lowercase, keeping acronyms and Dictionary terms. Runs instantly with or without AI.")
+                    }
+                }
+
+                Toggle(isOn: $draft.dropTrailingPeriod) {
+                    HStack(spacing: 4) {
+                        Text("Drop trailing period")
+                        InfoTip("Remove the final period on single-sentence dictations. Keeps question marks, exclamation marks, and multi-sentence periods.")
+                    }
+                }
             }
         }
     }

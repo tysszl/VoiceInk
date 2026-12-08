@@ -55,6 +55,9 @@ struct ModeConfig: Codable, Identifiable, Equatable {
     var selectedLanguage: String?
     var zoomTextPolishingEnabled: Bool = false
     var isTextFormattingEnabled: Bool = false
+    // Fork tuning: formatting without AI (Packages/OfflineFormatting).
+    var isLowercaseEnabled: Bool = false
+    var dropTrailingPeriod: Bool = false
     var selectedAIProvider: String?
     var selectedAIModel: String?
     var outputMode: ModeOutputMode = .paste
@@ -71,6 +74,7 @@ struct ModeConfig: Codable, Identifiable, Equatable {
         case legacyEmoji = "emoji"
         case selectedWhisperModel
         case selectedTranscriptionModelName
+        case isLowercaseEnabled, dropTrailingPeriod  // Fork tuning: formatting without AI.
     }
 
     init(
@@ -79,7 +83,9 @@ struct ModeConfig: Codable, Identifiable, Equatable {
         isAIEnhancementEnabled: Bool, selectedPrompt: String? = nil,
         selectedTranscriptionModelName: String? = nil, isRealtimeTranscriptionEnabled: Bool = true,
         selectedLanguage: String? = nil, zoomTextPolishingEnabled: Bool = false,
-        isTextFormattingEnabled: Bool = false, selectedAIProvider: String? = nil, selectedAIModel: String? = nil,
+        isTextFormattingEnabled: Bool = false,
+        isLowercaseEnabled: Bool = false, dropTrailingPeriod: Bool = false,  // Fork tuning: formatting without AI.
+        selectedAIProvider: String? = nil, selectedAIModel: String? = nil,
         outputMode: ModeOutputMode = .paste, autoSendKey: FinishAndSendKey = .none,
         customCommand: ModeCustomCommand? = nil,
         isEnabled: Bool = true, isDefault: Bool = false
@@ -103,6 +109,9 @@ struct ModeConfig: Codable, Identifiable, Equatable {
         self.selectedLanguage = selectedLanguage ?? "en"
         self.zoomTextPolishingEnabled = zoomTextPolishingEnabled
         self.isTextFormattingEnabled = isTextFormattingEnabled
+        // Fork tuning: formatting without AI.
+        self.isLowercaseEnabled = isLowercaseEnabled
+        self.dropTrailingPeriod = dropTrailingPeriod
         self.isEnabled = isEnabled
         self.isDefault = isDefault
     }
@@ -143,6 +152,9 @@ struct ModeConfig: Codable, Identifiable, Equatable {
         selectedLanguage = try container.decodeIfPresent(String.self, forKey: .selectedLanguage)
         zoomTextPolishingEnabled = try container.decodeIfPresent(Bool.self, forKey: .zoomTextPolishingEnabled) ?? false
         isTextFormattingEnabled = try container.decodeIfPresent(Bool.self, forKey: .isTextFormattingEnabled) ?? false
+        // Fork tuning: Modes saved without these keys load with both off.
+        isLowercaseEnabled = try container.decodeIfPresent(Bool.self, forKey: .isLowercaseEnabled) ?? false
+        dropTrailingPeriod = try container.decodeIfPresent(Bool.self, forKey: .dropTrailingPeriod) ?? false
         selectedAIProvider = try container.decodeIfPresent(String.self, forKey: .selectedAIProvider)
         selectedAIModel = try container.decodeIfPresent(String.self, forKey: .selectedAIModel)
         outputMode = try container.decodeIfPresent(ModeOutputMode.self, forKey: .outputMode) ?? .paste
@@ -184,6 +196,9 @@ struct ModeConfig: Codable, Identifiable, Equatable {
         try container.encodeIfPresent(selectedLanguage, forKey: .selectedLanguage)
         try container.encode(zoomTextPolishingEnabled, forKey: .zoomTextPolishingEnabled)
         try container.encode(isTextFormattingEnabled, forKey: .isTextFormattingEnabled)
+        // Fork tuning: formatting without AI.
+        try container.encode(isLowercaseEnabled, forKey: .isLowercaseEnabled)
+        try container.encode(dropTrailingPeriod, forKey: .dropTrailingPeriod)
         try container.encodeIfPresent(selectedAIProvider, forKey: .selectedAIProvider)
         try container.encodeIfPresent(selectedAIModel, forKey: .selectedAIModel)
         try container.encode(outputMode, forKey: .outputMode)

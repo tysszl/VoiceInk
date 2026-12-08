@@ -1,4 +1,5 @@
 import Foundation
+import OfflineFormatting  // Fork tuning: formatting without AI.
 import SwiftData
 import os
 
@@ -189,6 +190,7 @@ class TranscriptionPipeline {
                     !shouldRespondInRecorder && isSkipShortEnhancementEnabled
                     && WordCounter.count(in: text) <= shortEnhancementWordThreshold
 
+                var didEnhance = false  // Fork tuning: formatting without AI.
                 if let enhancementService,
                     let resolvedEnhancementConfiguration,
                     resolvedEnhancementConfiguration.isEnabled,
@@ -243,6 +245,7 @@ class TranscriptionPipeline {
                         transcription.aiRequestSystemMessage = enhancementResult.systemMessage
                         transcription.aiRequestUserMessage = enhancementResult.userMessage
                         finalText = enhancementResult.text
+                        didEnhance = true  // Fork tuning: formatting without AI.
                     } catch {
                         let errorDescription = EnhancementFailureFormatter.description(for: error)
                         let failureMessage = EnhancementFailureFormatter.message(description: errorDescription)
@@ -260,6 +263,22 @@ class TranscriptionPipeline {
                         }
                     }
                 }
+
+                // Fork tuning: formatting without AI runs last, so AI gets normally cased text
+                // and History stores exactly what is delivered.
+                let finalized = OfflineFormatting.finalize(
+                    didEnhance ? (finalText ?? "") : OfflineFormatting.applySpokenCues(cleanedText),
+                    lowercase: formattingConfiguration.isLowercaseEnabled,
+                    dropTrailingPeriod: formattingConfiguration.dropTrailingPeriod,
+                    vocabularyTerms: vocabulary.terms
+                )
+                if didEnhance {
+                    transcription.enhancedText = finalized
+                } else {
+                    transcription.text = finalized
+                    transcription.rawText = Transcription.storedRawText(modelOutput, processedText: finalized)
+                }
+                finalText = finalized
             }
 
             transcription.transcriptionStatus = TranscriptionStatus.completed.rawValue
