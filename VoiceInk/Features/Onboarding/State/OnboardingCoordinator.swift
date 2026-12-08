@@ -266,7 +266,7 @@ final class OnboardingCoordinator: ObservableObject {
     var onboardingTranscriptionProviderOptions: [any CloudProvider] {
         let preferredOrder = [
             "AssemblyAI", "Cartesia", "Deepgram", "ElevenLabs", "Soniox",
-            "Speechmatics", "xAI", "Mistral", "Groq", "Gemini",
+            "Speechmatics", "xAI", "Mistral", "Groq", "Gemini", "Zoom Scribe",
         ]
 
         return CloudProviderRegistry.allProviders.sorted { first, second in
@@ -369,7 +369,7 @@ final class OnboardingCoordinator: ObservableObject {
     var requiredTranscriptionModel: FluidAudioModel? {
         TranscriptionModelRegistry.models
             .compactMap { $0 as? FluidAudioModel }
-            // Fork tuning: onboarding sets up Fluid Speech Mini instead of Parakeet V3.
+            // Fork tuning: onboarding sets up Fluid Speech Mini instead of Parakeet Ultra.
             .first { $0.name == FluidAudioModelManager.fluidSpeechMiniModelName }
     }
 
