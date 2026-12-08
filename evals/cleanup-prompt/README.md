@@ -1,13 +1,13 @@
 # Cleanup prompt eval
 
-Tests VoiceInk's cleanup: the system instructions in `VoiceInk/Core/Enhancement/AIPrompts.swift` plus a prompt's text inside `<TASK_INSTRUCTIONS>`, graded against `checklist.md`. The "System only" prompt is empty, so the system instructions are what this mostly measures.
+Tests VoiceInk v2.30's cleanup prompts and local cleanup models against `checklist.md`.
 
-- `variants.json`: generic prompts under test. Personal prompts (your styles and retired defaults) stay in the state folder below; pass one with `VARIANTS=<file>`.
-- `run.py`: sends each case to Cerebras `qwen-3.8-27b` exactly as VoiceInk does (temperature 0.3, reasoning off, system instructions built from `AIPrompts.swift`, and the Dictionary from a stored request), 3 runs per variant by default. It reads VoiceInk's Cerebras key from the login keychain.
-- Cases, the system template, and results stay local in `~/.local/state/evals/voiceink/cleanup-prompt/`, because they are real dictations. Case `r13696` is held out.
+In v2.30, upstream removed the shared `AIPrompts.swift` wrapper: every prompt is self-contained, placeholders such as `{{transcript}}` become `<TRANSCRIPT>`, and custom vocabulary is sent at the start of the user message inside `<custom_vocabulary>...</custom_vocabulary>` (`LAYOUT=v230`, default). VoiceInk Refine sends its fixed system prompt plus `<CUSTOM_VOCABULARY>` and the bare transcript as the user turn (`LAYOUT=bare`).
 
-For a local model, point `ENDPOINT` at an OpenAI-compatible server (`llama-server`, `mlx_lm.server`, LM Studio) and set `MODEL`, `WORKERS=1` (so request times are real), and `LAYOUT=bare` when the app sends the transcript as the whole user turn, as VoiceInk Refine does. A variant with `"vocab": false` sends its text as the whole system message.
+- `variants.json`: generic prompt variants under test. Personal prompts stay in `~/.local/state/evals/voiceink/cleanup-prompt/`; pass a file with `VARIANTS=<file>`.
+- `run.py`: sends each case to Cerebras `qwen-3.8-27b` exactly as VoiceInk v2.30 does (temperature 0.3, reasoning off, deduplicated Dictionary terms read from `dictionary.store` or `VOCAB_FILE`), 3 runs per variant by default. Reads VoiceInk's Cerebras key from the login keychain.
+- Cases and results stay local in `~/.local/state/evals/voiceink/cleanup-prompt/`, because they are real dictations. Case `r13696` is held out.
 
-Re-run after an upstream merge that touches `AIPrompts.swift`, a change to the cleanup model, or a new prompt: `python3 run.py 3`, then grade the outputs blind against `checklist.md`. `VARIANTS=<file>` swaps the prompt set and `TEMPLATE=<file>` uses a stored system message whole.
+For a local model, point `ENDPOINT` at an OpenAI-compatible server (`mlx_lm.server`, `llama-server`, LM Studio) and set `MODEL`, `WORKERS=1` (so request times are real), and `LAYOUT=bare` for VoiceInk Refine. A variant with `"vocab": false` omits the Dictionary block.
 
-Tyler agrees the goal and `checklist.md` before a run; agents then vary the prompts, run, grade blind, and show him the scores and a few outputs, never a sheet to grade (2026-11-02).
+Re-run after an upstream prompt-format change, a new cleanup model, or a prompt edit: `python3 run.py 3`, then blind-grade unique outputs against `checklist.md`.
