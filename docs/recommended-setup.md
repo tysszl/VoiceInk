@@ -2,10 +2,11 @@
 
 The setup I use every day. Set it up in the app's Modes; each Mode has its own transcription model, language, and cleanup model and prompt.
 
-| Mode | When | Transcription | Cleanup |
+| Mode | When | Transcription | Cleanup & Offline Formatting |
 |---|---|---|---|
-| Raw (default) | everywhere else | Fluid Speech Pro (local), English | none |
-| Cleanup | chat apps and sites: Slack, WhatsApp, Telegram, Signal, Messages, and their web versions | Fluid Speech Pro (local), English | Cerebras, `qwen-3.8-27b`, the Cleanup prompt below |
+| Offline (default) | everywhere else | Fluid Speech Pro (local), English | none (no-AI spoken cues like `"exclamation mark"` and `"new line"` apply automatically) |
+| Casual | chat apps and sites (Messages, Signal, Google Chat) | Fluid Speech Pro (local), English | none; `Lowercase` + `Drop trailing period` on (instant, 0 ms) |
+| AI Cleanup | work chat, email, or longer dictations needing self-corrections and lists | Fluid Speech Pro (local), English | Cerebras, `qwen-3.8-27b`, the Cleanup prompt below |
 
 - Use Fluid Speech Pro alone for anything that doesn't need custom terms or perfect formatting. It runs on-device on the Neural Engine (~55 ms median on M4), supports 25 languages, and rejects noisy-room/background vocals much better than Mini (`docs/evals/2026-12-v230-models-and-prompts.md`). Upstream VoiceInk does not offer it yet; this fork adds it.
 - On lower-memory Macs (e.g. 8 GB MacBooks) where English-only is enough, use **Fluid Speech Mini** (also added by this fork): 241 MB on disk and about 260 MB RAM while dictating (roughly 350 MB less RAM than Pro), at the same speed.
