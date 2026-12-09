@@ -36,6 +36,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func application(_ application: NSApplication, open urls: [URL]) {
         #if LOCAL_BUILD
+        // Fork tuning: voiceink://toggle lets mouse utilities (e.g. BetterMouse via `open -g`) toggle dictation without stealing focus.
+        if urls.contains(where: { $0.scheme == "voiceink" && $0.host == "toggle" }) {
+            NotificationCenter.default.post(name: .toggleRecorderPanel, object: nil)
+            return
+        }
         // Fork tuning: voiceink://dictionary/... lets an agent export or import the Dictionary without the file panel.
         if let url = urls.first(where: { $0.scheme == "voiceink" && $0.host == "dictionary" }) {
             handleDictionaryURL(url)
