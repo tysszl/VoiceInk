@@ -8,6 +8,7 @@ If `LOCAL.md` exists, read it: it holds this machine's dictation setup, signing 
 
 - Keep the diff from upstream small; document major fork changes in `docs/fork-changes.md`.
 - Prefer settings, docs, and small diffs over new fork-only Swift files. Edit upstream Swift only for a verified win, marking the edit `// Fork tuning:` or gating it with `#if LOCAL_BUILD`.
+- **Shared offline formatting:** Deterministic offline formatting (clock times, spoken numbers, numeric slashes, stutters, compound vocabulary spellings, spoken punctuation, lowercase, trailing period) lives in [`tysszl/dictation-formatting`](https://github.com/tysszl/dictation-formatting) (public MIT, pinned in `VoiceInk.xcodeproj/project.pbxproj`, local checkout `~/claude-projects/dictation-formatting`). Make formatting changes there so every win compounds across VoiceInk and sibling dictation apps: edit, run `swift test`, tag `vX.Y.Z`, push, then bump the pin in each consuming app.
 - Do not delete unused upstream code (providers, licensing, Sparkle, announcements): it is harmless or disabled by `LOCAL_BUILD`, and deletions conflict on upstream merges.
 - This fork is public on GitHub: personal prompts, dictations, Dictionary words and names stay in `LOCAL.md` or `~/.local/state/`, never in tracked files.
 - Machine-specific build config (gitignored; copy the `.example` files): bundle ID and team in `Fork.local.xcconfig`; Apple ID, Developer ID identity, and notary profile in `scripts/local.env`.
