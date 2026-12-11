@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/tysszl/dictation-formatting.git",
       "state" : {
-        "revision" : "6d5b2a75850f83aacf6314b7c215ffe456bf07f0",
-        "version" : "0.1.0"
+        "revision" : "5be5b8a34f1b17241de917de09cdb0032a87f619",
+        "version" : "0.2.0"
       }
     },
     {

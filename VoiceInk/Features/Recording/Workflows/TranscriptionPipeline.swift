@@ -190,8 +190,21 @@ class TranscriptionPipeline {
                     !shouldRespondInRecorder && isSkipShortEnhancementEnabled
                     && WordCounter.count(in: text) <= shortEnhancementWordThreshold
 
+                // Fork tuning: run shared pre-AI deterministic stage once (stutters, compound
+                // vocabulary spellings, non-GBP pound weights, clock times / slashes) and protect
+                // both Dictionary terms and Word Replacement targets.
                 let formattingLanguage: String? =
-                    transcriptionConfiguration.language == "auto" ? nil : transcriptionConfiguration.language  // Fork tuning: formatting without AI.
+                    transcriptionConfiguration.language == "auto" ? nil : transcriptionConfiguration.language
+                let replacementTargets =
+                    ((try? modelContext.fetch(FetchDescriptor<WordReplacement>())) ?? [])
+                    .map(\.replacementText)
+                let protectedTerms = vocabulary.terms + replacementTargets
+                let preparedText = DictationFormatting.prepareForAI(
+                    cleanedText,
+                    vocabularyTerms: vocabulary.terms,
+                    protectedTerms: protectedTerms,
+                    language: formattingLanguage
+                )
                 var didEnhance = false  // Fork tuning: formatting without AI.
                 if let enhancementService,
                     let resolvedEnhancementConfiguration,
@@ -205,14 +218,7 @@ class TranscriptionPipeline {
                     }
 
                     onStateChange(.enhancing)
-                    // Fork tuning: normalize pound weight hallucinations and dot-times/slashes before AI sees the transcript.
-                    let textForAI = ClockFormatting.apply(
-                        SpokenNumbers.pounds(
-                            in: text,
-                            language: formattingLanguage,
-                            protectedTerms: vocabulary.terms
-                        )
-                    )
+                    let textForAI = preparedText  // Fork tuning: pre-AI deterministic normalization.
                     do {
                         defer { cancelContextCapture() }
                         if Task.isCancelled || shouldCancel() {
@@ -273,22 +279,26 @@ class TranscriptionPipeline {
                     }
                 }
 
-                // Fork tuning: formatting without AI runs last, so AI gets normally cased text
-                // and History stores exactly what is delivered.
+                // Fork tuning: formatting without AI runs last, so AI gets normally cased text,
+                // Dictionary spellings/casing survive LLM drift, and History stores what was delivered.
                 let finalized =
                     didEnhance
                     ? DictationFormatting.finalize(
                         finalText ?? "",
+                        beforeAI: preparedText,
                         lowercase: formattingConfiguration.isLowercaseEnabled,
                         dropTrailingPeriod: formattingConfiguration.dropTrailingPeriod,
                         vocabularyTerms: vocabulary.terms
                     )
-                    : DictationFormatting.formatOffline(
-                        cleanedText,
-                        vocabularyTerms: vocabulary.terms,
+                    : DictationFormatting.finalize(
+                        DictationFormatting.completeOffline(
+                            preparedText,
+                            protectedTerms: protectedTerms,
+                            language: formattingLanguage
+                        ),
                         lowercase: formattingConfiguration.isLowercaseEnabled,
                         dropTrailingPeriod: formattingConfiguration.dropTrailingPeriod,
-                        language: formattingLanguage
+                        vocabularyTerms: vocabulary.terms
                     )
                 if didEnhance {
                     transcription.enhancedText = finalized
