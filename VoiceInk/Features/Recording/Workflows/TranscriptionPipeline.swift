@@ -1,5 +1,5 @@
 import Foundation
-import OfflineFormatting  // Fork tuning: formatting without AI.
+import DictationFormatting  // Fork tuning: formatting without AI.
 import SwiftData
 import os
 
@@ -190,6 +190,8 @@ class TranscriptionPipeline {
                     !shouldRespondInRecorder && isSkipShortEnhancementEnabled
                     && WordCounter.count(in: text) <= shortEnhancementWordThreshold
 
+                let formattingLanguage: String? =
+                    transcriptionConfiguration.language == "auto" ? nil : transcriptionConfiguration.language  // Fork tuning: formatting without AI.
                 var didEnhance = false  // Fork tuning: formatting without AI.
                 if let enhancementService,
                     let resolvedEnhancementConfiguration,
@@ -203,7 +205,14 @@ class TranscriptionPipeline {
                     }
 
                     onStateChange(.enhancing)
-                    let textForAI = text
+                    // Fork tuning: normalize pound weight hallucinations and dot-times/slashes before AI sees the transcript.
+                    let textForAI = ClockFormatting.apply(
+                        SpokenNumbers.pounds(
+                            in: text,
+                            language: formattingLanguage,
+                            protectedTerms: vocabulary.terms
+                        )
+                    )
                     do {
                         defer { cancelContextCapture() }
                         if Task.isCancelled || shouldCancel() {
@@ -266,12 +275,21 @@ class TranscriptionPipeline {
 
                 // Fork tuning: formatting without AI runs last, so AI gets normally cased text
                 // and History stores exactly what is delivered.
-                let finalized = OfflineFormatting.finalize(
-                    didEnhance ? (finalText ?? "") : OfflineFormatting.applySpokenCues(cleanedText),
-                    lowercase: formattingConfiguration.isLowercaseEnabled,
-                    dropTrailingPeriod: formattingConfiguration.dropTrailingPeriod,
-                    vocabularyTerms: vocabulary.terms
-                )
+                let finalized =
+                    didEnhance
+                    ? DictationFormatting.finalize(
+                        finalText ?? "",
+                        lowercase: formattingConfiguration.isLowercaseEnabled,
+                        dropTrailingPeriod: formattingConfiguration.dropTrailingPeriod,
+                        vocabularyTerms: vocabulary.terms
+                    )
+                    : DictationFormatting.formatOffline(
+                        cleanedText,
+                        vocabularyTerms: vocabulary.terms,
+                        lowercase: formattingConfiguration.isLowercaseEnabled,
+                        dropTrailingPeriod: formattingConfiguration.dropTrailingPeriod,
+                        language: formattingLanguage
+                    )
                 if didEnhance {
                     transcription.enhancedText = finalized
                 } else {

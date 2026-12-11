@@ -55,7 +55,7 @@ struct ModeConfig: Codable, Identifiable, Equatable {
     var selectedLanguage: String?
     var zoomTextPolishingEnabled: Bool = false
     var isTextFormattingEnabled: Bool = false
-    // Fork tuning: formatting without AI (Packages/OfflineFormatting).
+    // Fork tuning: formatting without AI (DictationFormatting).
     var isLowercaseEnabled: Bool = false
     var dropTrailingPeriod: Bool = false
     var selectedAIProvider: String?

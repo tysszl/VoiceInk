@@ -4,7 +4,7 @@ The setup I use every day. Set it up in the app's Modes; each Mode has its own t
 
 | Mode | When | Transcription | Cleanup & Offline Formatting |
 |---|---|---|---|
-| Offline (default) | everywhere else | Fluid Speech Pro (local), English | none (no-AI spoken cues like `"exclamation mark"` and `"new line"` apply automatically) |
+| Offline (default) | everywhere else | Fluid Speech Pro (local), English | none (instant deterministic offline formatting: clock times, spoken numbers, numeric slashes, stutters, spoken punctuation cues) |
 | Casual | chat apps and sites (Messages, Signal, Google Chat) | Fluid Speech Pro (local), English | none; `Lowercase` + `Drop trailing period` on (instant, 0 ms) |
 | AI Cleanup | work chat, email, or longer dictations needing self-corrections and lists | Fluid Speech Pro (local), English | Cerebras, `qwen-3.8-27b`, the Cleanup prompt below |
 

@@ -1,6 +1,15 @@
 {
-  "originHash" : "163750358c88af348c911c09427e0c8ba41e8670801b0d8bbca13a3d95abcdbf",
+  "originHash" : "ef5042ef49eae6840ee635c05402791cfa0ad82c6fd9c017b602aa212f54858a",
   "pins" : [
+    {
+      "identity" : "dictation-formatting",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/tysszl/dictation-formatting.git",
+      "state" : {
+        "revision" : "6d5b2a75850f83aacf6314b7c215ffe456bf07f0",
+        "version" : "0.1.0"
+      }
+    },
     {
       "identity" : "eventsource",
       "kind" : "remoteSourceControl",
